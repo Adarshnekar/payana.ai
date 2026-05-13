@@ -120,8 +120,8 @@ export function Navbar() {
                   className="absolute right-0 top-full mt-2 w-56 bg-card border border-border rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] overflow-hidden py-1 z-50 origin-top-right"
                 >
                   <div className="px-4 py-3 border-b border-border bg-surface/30">
-                    <p className="text-sm font-bold text-foreground">Mohammed Shikaj</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">mohammed@payana.ai</p>
+                    <p className="text-sm font-bold text-foreground">Adarsh</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">adarsh@payana.ai</p>
                   </div>
                   <div className="p-1.5">
                     <button

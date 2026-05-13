@@ -105,7 +105,7 @@ function DashboardHub() {
             className="space-y-4"
           >
             <h1 className="text-3xl md:text-4xl font-heading font-bold tracking-tight text-foreground">
-              Good Morning, Shikaj! 👋
+              Good Morning, Adarsh! 👋
               <br />
               <span className="font-medium text-2xl md:text-3xl mt-2 block bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-purple-500 to-[#FF007A]">
                 Where are you headed today?
