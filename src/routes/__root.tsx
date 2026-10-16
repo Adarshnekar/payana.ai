@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Navbar } from "../components/Navbar";
+import { AuthProvider, useAuth } from "../lib/auth";
 
 import appCss from "../styles.css?url";
 
@@ -82,21 +83,56 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  return (
+    <AuthProvider>
+      <AuthGuard />
+    </AuthProvider>
+  );
+}
+
+function AuthGuard() {
   const location = useLocation();
   const router = useRouter();
+  const { user, loading } = useAuth();
   const isSignIn = location.pathname === "/signin";
 
   useEffect(() => {
-    const isAuth = localStorage.getItem("payana_auth") === "true";
-    if (!isAuth && !isSignIn) {
+    if (!loading && !user && !isSignIn) {
       router.navigate({ to: "/signin", replace: true });
     }
-  }, [isSignIn, router]);
+  }, [loading, user, isSignIn, router]);
+
+  /* show a minimal loader while Firebase resolves auth state */
+  if (loading) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#090d18",
+        }}
+      >
+        <div
+          style={{
+            width: 32,
+            height: 32,
+            border: "3px solid rgba(79,70,229,.2)",
+            borderTopColor: "#4F46E5",
+            borderRadius: "50%",
+            animation: "spin .7s linear infinite",
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <>
-      {!isSignIn && <Navbar />}
+      {!isSignIn && user && <Navbar />}
       <Outlet />
     </>
   );
 }
+

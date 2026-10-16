@@ -20,6 +20,7 @@ import {
   ChevronDown,
   MapPin,
 } from "lucide-react";
+import { useAuth } from "../lib/auth";
 
 const navLinks = [
   { to: "/" as const, label: "Dashboard", icon: LayoutDashboard },
@@ -37,6 +38,7 @@ export function Navbar() {
   const [isDark, setIsDark] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const router = useRouter();
+  const { user, signOut } = useAuth();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -47,8 +49,8 @@ export function Navbar() {
     }
   }, [isDark]);
 
-  const handleSignOut = () => {
-    localStorage.removeItem("payana_auth");
+  const handleSignOut = async () => {
+    await signOut();
     router.navigate({ to: "/signin", replace: true });
   };
 
@@ -100,8 +102,14 @@ export function Navbar() {
               onClick={() => setProfileOpen(!profileOpen)}
               className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-indigo/50"
             >
-              <div className="w-7 h-7 rounded-full bg-indigo/10 flex items-center justify-center border border-indigo/20">
-                <User size={14} className="text-indigo" />
+              <div className="w-7 h-7 rounded-full bg-indigo/10 flex items-center justify-center border border-indigo/20 overflow-hidden">
+                {user?.photoURL ? (
+                  <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xs font-bold text-indigo">
+                    {user?.displayName?.charAt(0)?.toUpperCase() || <User size={14} className="text-indigo" />}
+                  </span>
+                )}
               </div>
               <ChevronDown
                 size={14}
@@ -119,9 +127,9 @@ export function Navbar() {
                   transition={{ duration: 0.15, ease: "easeOut" }}
                   className="absolute right-0 top-full mt-2 w-56 bg-card border border-border rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] overflow-hidden py-1 z-50 origin-top-right"
                 >
-                  <div className="px-4 py-3 border-b border-border bg-surface/30">
-                    <p className="text-sm font-bold text-foreground">Adarsh</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">adarsh@payana.ai</p>
+                <div className="px-4 py-3 border-b border-border bg-surface/30">
+                    <p className="text-sm font-bold text-foreground">{user?.displayName || "User"}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{user?.email || ""}</p>
                   </div>
                   <div className="p-1.5">
                     <button

@@ -14,6 +14,7 @@ import {
   Phone,
   CheckCircle2,
 } from "lucide-react";
+import { useAuth } from "../lib/auth";
 
 export const Route = createFileRoute("/signin")({
   head: () => ({
@@ -96,9 +97,38 @@ function InputField({
   );
 }
 
+/* ── Firebase error → friendly message ─────────────── */
+function getFirebaseErrorMessage(code: string): string {
+  switch (code) {
+    case "auth/invalid-email":
+      return "Invalid email address.";
+    case "auth/user-disabled":
+      return "This account has been disabled.";
+    case "auth/user-not-found":
+      return "No account found with this email.";
+    case "auth/wrong-password":
+      return "Incorrect password. Try again.";
+    case "auth/invalid-credential":
+      return "Invalid email or password.";
+    case "auth/email-already-in-use":
+      return "An account with this email already exists.";
+    case "auth/weak-password":
+      return "Password should be at least 6 characters.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please try again later.";
+    case "auth/popup-closed-by-user":
+      return "Sign-in popup was closed. Try again.";
+    case "auth/network-request-failed":
+      return "Network error. Check your connection.";
+    default:
+      return "Something went wrong. Please try again.";
+  }
+}
+
 /* ── main component ──────────────────────────────────── */
 function AuthPage() {
   const navigate = useNavigate();
+  const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
   const [tab, setTab] = useState<"signin" | "signup">("signin");
 
   /* sign-in state */
@@ -126,10 +156,15 @@ function AuthPage() {
       return;
     }
     setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 1400));
-    localStorage.setItem("payana_auth", "true");
-    setIsLoading(false);
-    navigate({ to: "/" });
+    try {
+      await signIn(siEmail, siPassword);
+      navigate({ to: "/" });
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? "";
+      setError(getFirebaseErrorMessage(code));
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -149,12 +184,45 @@ function AuthPage() {
       return;
     }
     setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 1600));
-    localStorage.setItem("payana_auth", "true");
-    setIsLoading(false);
-    setSuccess("Account created! Redirecting…");
-    await new Promise((r) => setTimeout(r, 1000));
-    navigate({ to: "/" });
+    try {
+      await signUp(suEmail, suPassword, suName);
+      setSuccess("Account created! Redirecting…");
+      setTimeout(() => navigate({ to: "/" }), 1000);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? "";
+      setError(getFirebaseErrorMessage(code));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setSuccess("");
+    try {
+      await signInWithGoogle();
+      navigate({ to: "/" });
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? "";
+      if (code !== "auth/popup-closed-by-user") {
+        setError(getFirebaseErrorMessage(code));
+      }
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!siEmail) {
+      setError("Enter your email address first, then click Forgot password.");
+      return;
+    }
+    setError("");
+    try {
+      await resetPassword(siEmail);
+      setSuccess("Password reset email sent! Check your inbox.");
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? "";
+      setError(getFirebaseErrorMessage(code));
+    }
   };
 
   const switchTab = (t: "signin" | "signup") => {
@@ -266,9 +334,9 @@ function AuthPage() {
                 value={siPassword}
                 onChange={setSiPassword}
                 extra={
-                  <a href="#" className="auth-forgot">
+                  <button type="button" className="auth-forgot" onClick={handleForgotPassword}>
                     Forgot password?
-                  </a>
+                  </button>
                 }
               />
 
@@ -277,7 +345,7 @@ function AuthPage() {
 
               <SubmitBtn loading={isLoading} label="Sign In" />
 
-              <SocialRow />
+              <SocialRow onGoogle={handleGoogleSignIn} />
 
               <p className="auth-switch-text">
                 Don't have an account?{" "}
@@ -360,7 +428,7 @@ function AuthPage() {
 
               <SubmitBtn loading={isLoading} label="Create Account" />
 
-              <SocialRow signUp />
+              <SocialRow signUp onGoogle={handleGoogleSignIn} />
 
               <p className="auth-switch-text">
                 Already have an account?{" "}
@@ -775,7 +843,7 @@ function SubmitBtn({ loading, label }: { loading: boolean; label: string }) {
   );
 }
 
-function SocialRow({ signUp }: { signUp?: boolean }) {
+function SocialRow({ signUp, onGoogle }: { signUp?: boolean; onGoogle: () => void }) {
   return (
     <>
       <div className="auth-or">
@@ -788,6 +856,7 @@ function SocialRow({ signUp }: { signUp?: boolean }) {
           id={`social-google-${signUp ? "signup" : "signin"}`}
           type="button"
           className="auth-social-btn"
+          onClick={onGoogle}
         >
           <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
             <path
